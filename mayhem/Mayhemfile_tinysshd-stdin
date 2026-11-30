@@ -1,0 +1,14 @@
+# tinysshd speaking SSH on stdin, exactly as inetd/tcpserver/systemd run it: the client byte stream
+# (hello line, plaintext KEXINIT / KEXDH_INIT / NEWKEYS, IGNORE/DEBUG, then packet framing) is the
+# fuzz input on fd 0. The binary is upstream's own multi-call tinysshd, built with afl-clang-fast
+# + ASan/UBSan; mayhem/out/kd is the host key directory build.sh creates with tinysshd-makekey.
+project: savantenvs/tinyssh
+target: tinysshd-stdin
+testsuite:
+  - https://$MAYHEM_DOMAIN/$MAYHEM_PROJECT/$MAYHEM_TARGET/testsuite.tar
+  - file://mayhem/tinysshd-stdin/testsuite
+
+cmds:
+  - cmd: /mayhem/mayhem/out/fuzz/tinysshd -v /mayhem/mayhem/out/kd  # mayhem-lint: ok-image-path (the host key dir is only read: chdir + open O_RDONLY)
+    afl: true
+    timeout: 5

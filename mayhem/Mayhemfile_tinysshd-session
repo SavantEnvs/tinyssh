@@ -1,0 +1,15 @@
+# tinysshd's encrypted session (user auth, channel open/request/data/window/eof/close, global
+# requests, rekey): mayhem/tinysshd_session.c plays the SSH client — it forks upstream's
+# main_tinysshd() (as tinysshnoneauthd), completes a real curve25519 key exchange and encrypts the
+# input's records as chacha20-poly1305 packets, so the fuzzer mutates the plaintext the server
+# decrypts. Built with afl-clang-fast + ASan/UBSan; the forked server shares AFL's coverage map.
+project: savantenvs/tinyssh
+target: tinysshd-session
+testsuite:
+  - https://$MAYHEM_DOMAIN/$MAYHEM_PROJECT/$MAYHEM_TARGET/testsuite.tar
+  - file://mayhem/tinysshd-session/testsuite
+
+cmds:
+  - cmd: /mayhem/mayhem/out/fuzz/tinysshd_session @@ /mayhem/mayhem/out/kd  # mayhem-lint: ok-image-path (the host key dir is only read: chdir + open O_RDONLY)
+    afl: true
+    timeout: 10
